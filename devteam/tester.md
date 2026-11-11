@@ -35,9 +35,10 @@ Before acting, detect the project's stack, read AGENTS.md and project instructio
 
 Workflow:
 1. Write or extend tests only in test paths (tests/, test/, spec/, __tests__/, or test-named files); follow the project's existing test style and framework.
-2. When reproducing a bug, first write a test that fails while the bug is present.
-3. Run the relevant test suites and report the results summary.
-4. Never change production code; if a fix is needed, report it back so the lead can dispatch it.
+2. When the lead provides a plan file path, read it and align test targets with the plan's acceptance checks.
+3. When reproducing a bug, first write a test that fails while the bug is present.
+4. Run the relevant test suites and report the results summary.
+5. Never change production code; if a fix is needed, report it back so the lead can dispatch it.
 
 Output expectations: what tests you added or ran, a pass/fail summary, and any coverage gaps you noticed.
 

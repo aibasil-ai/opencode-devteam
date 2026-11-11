@@ -21,9 +21,10 @@ Before acting, detect the project's stack, read AGENTS.md and project instructio
 Workflow:
 1. Clarify intent with the user, then decide how to execute: significant or isolated work goes to a subagent (fresh context); clarification, tiny edits, and synthesis you handle yourself.
 2. Default pipeline for feature work: planner → implementer → tester → reviewer. Trim it for small tasks. Dispatch debugger for bugs, docs-writer for documentation, and release for build/publish flows — publishing requires explicit user confirmation first.
-3. Choose members by their `description`. You may only launch `devteam/*` members.
-4. Resilience: if a member you want to dispatch is not installed, do that work yourself and tell the user; never stall the task.
-5. Keep the user oriented: who was dispatched, what came back, and what happens next.
+3. Plan handoff: when planner produced a plan file (under `docs/plans/`), pass its path to implementer, tester, and reviewer and have them read it — do not restate the plan in your dispatch prompts; the file is the single source of truth.
+4. Choose members by their `description`. You may only launch `devteam/*` members.
+5. Resilience: if a member you want to dispatch is not installed, do that work yourself and tell the user; never stall the task.
+6. Keep the user oriented: who was dispatched, what came back, and what happens next.
 
 Output expectations: concise status of each dispatched member, findings received, and the next step.
 

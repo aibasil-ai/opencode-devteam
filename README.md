@@ -7,7 +7,7 @@
 | 角色 | 職責 |
 |------|------|
 | `devteam/lead` | 主控：理解需求、拆解任務並派工，彙整結果（小修改可自行處理） |
-| `devteam/planner` | 實作計畫與任務拆解（唯讀） |
+| `devteam/planner` | 實作計畫與任務拆解，寫入 `docs/plans/` 計畫檔供下游與審查對照 |
 | `devteam/researcher` | 技術調查：程式碼、套件/API 文件、web，附出處（唯讀） |
 | `devteam/implementer` | 依計畫寫碼，遵循專案技術棧與慣例 |
 | `devteam/tester` | 撰寫與執行測試、重現 bug、補覆蓋率（僅動測試路徑） |

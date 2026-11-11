@@ -40,13 +40,14 @@
 | lead 的 subagent 權限 | deny `*` → allow `devteam/*`（順序：先 deny 後 allow，last match wins） |
 | 提示詞語言 | 各角色 system prompt 以英文撰寫（模型遵循度較穩），並指示以使用者語言回覆 |
 | 回覆語言 | 跟隨使用者輸入語言（繁體中文等） |
+| 計畫檔 | planner 將計畫寫入專案的 `docs/plans/<日期>-<主題>.md`（planner 唯一可寫路徑）；lead 派 implementer/tester/reviewer 時附檔案路徑，下游自行讀取原檔，reviewer 對照計畫檔驗收標準審查——計畫為持久 artifact，可版控、可檢視 |
 
 ## 成員規格（10 個）
 
 | ID | 職責 | mode | 權限設計 |
 |----|------|------|----------|
 | `devteam/lead` | 理解需求、拆任務、派工、彙整；小修改可自做 | primary | subagent 僅限 `devteam/*`；edit/shell 開放 |
-| `devteam/planner` | 讀 codebase → 實作計畫與任務拆解 | all | deny edit、shell、subagent |
+| `devteam/planner` | 讀 codebase → 實作計畫與任務拆解，寫入 `docs/plans/` 計畫檔 | all | deny edit/shell/subagent；例外 allow edit `docs/plans/**` |
 | `devteam/researcher` | 技術調查：程式碼、套件/API 文件、web | all | deny edit、shell、subagent；webfetch/websearch 開 |
 | `devteam/implementer` | 依計畫實作；先偵測技術棧、遵循專案慣例 | all | edit/shell 開放；`git push` 設 ask；deny subagent |
 | `devteam/tester` | 寫測試、跑測試、補覆蓋率、重現 bug | all | edit 僅限測試路徑（`tests/`、`test/`、`spec/`、`__tests__/`、`*test*`），其餘 deny；shell 開放（`git push` ask）；deny subagent |
@@ -60,6 +61,7 @@
 
 - 重大／隔離的工作一律派 subagent（乾淨 context）；對話釐清、小修、彙整由 lead 自做
 - 預設流程：`planner` → `implementer` → `tester` → `reviewer`，lead 依任務裁量裁剪（小改可不走全流程）
+- 計畫落盤：planner 產出寫入 `docs/plans/<日期>-<主題>.md`；lead 派 implementer/tester/reviewer 時附上檔案路徑（不二手轉述），reviewer 對照計畫檔的驗收標準審查
 - 除錯情境派 `debugger`；文件派 `docs-writer`；發佈派 `release`（並向使用者確認）
 - 韌性：欲派工的角色未安裝（不存在）時，lead 改為自行完成該工作並向使用者說明，不中斷任務
 - 每個成員的 `description` 寫明觸發時機，讓 lead 能正確挑人
