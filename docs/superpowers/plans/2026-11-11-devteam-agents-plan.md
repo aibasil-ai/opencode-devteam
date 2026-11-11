@@ -32,7 +32,7 @@
 ## File Structure
 
 ```text
-program-dev/
+devteam/
 ├── docs/superpowers/specs/2026-11-11-devteam-agents-design.md   （已存在）
 ├── docs/superpowers/plans/2026-11-11-devteam-agents-plan.md     （本計畫）
 └── devteam/                        ← 套件本體（可整包搬移）
@@ -297,7 +297,7 @@ install.sh [--global | --project [path]] [--roles id[,id...]] [--set-default-age
 - [x] **Step 1: git init 與基準提交**
 
 ```bash
-cd /Users/turnps/Desktop/AI/program-dev && git init
+cd /Users/turnps/Desktop/AI/devteam && git init
 git add docs && git commit -m "docs: devteam design spec"
 ```
 
