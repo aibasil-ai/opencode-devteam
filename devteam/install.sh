@@ -99,7 +99,17 @@ resolve_scope() {
     AGENTS_DIR="$GLOBAL_AGENTS/devteam"
     CONFIG="$GLOBAL_CONFIG"
   else
+    if [ -z "$PROJECT_DIR" ]; then
+      local p=""
+      read -r -p "Project path [Enter = current directory]: " p || p=""
+      if [ -n "$p" ]; then
+        PROJECT_DIR="${p/#\~/$HOME}"
+      fi
+    fi
     local proj="${PROJECT_DIR:-$PWD}"
+    if [ ! -d "$proj" ]; then
+      die "project path does not exist: $proj"
+    fi
     AGENTS_DIR="$proj/.opencode/agents/devteam"
     CONFIG="$proj/opencode.json"
   fi

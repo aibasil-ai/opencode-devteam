@@ -63,7 +63,18 @@ function Resolve-Scope {
         $Script:AgentsDir = Join-Path $GlobalAgents 'devteam'
         $Script:Config = $GlobalConfig
     } else {
+        if (-not $Script:ProjectDir) {
+            $p = Read-Host 'Project path [Enter = current directory]'
+            if ($p) {
+                $p = $p.Trim()
+                if ($p.StartsWith('~')) { $p = $p -replace '^~', $HOME }
+                $Script:ProjectDir = $p
+            }
+        }
         $proj = if ($Script:ProjectDir) { $Script:ProjectDir } else { (Get-Location).Path }
+        if (-not (Test-Path -LiteralPath $proj -PathType Container)) {
+            throw "error: project path does not exist: $proj"
+        }
         $Script:AgentsDir = Join-Path $proj '.opencode/agents/devteam'
         $Script:Config = Join-Path $proj 'opencode.json'
     }

@@ -24,7 +24,7 @@
 套件本體是 `devteam/` 目錄（10 個 agent 檔 + 安裝器），可整包搬移到任何位置重複使用。
 
 ```bash
-# macOS / Linux — 互動模式（詢問全域或專案、勾選角色）
+# macOS / Linux — 互動模式（詢問全域或專案、專案路徑、勾選角色）
 bash devteam/install.sh
 
 # 常用旗標
@@ -40,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File devteam\install.ps1 -Global -SetDefault
 
 安裝行為：
 
-- **層級**：全域 `~/.config/opencode/agents/devteam/`，或專案 `<repo>/.opencode/agents/devteam/`
+- **層級**：全域 `~/.config/opencode/agents/devteam/`，或專案 `<repo>/.opencode/agents/devteam/`；互動模式選 [p]roject 後可輸入專案路徑（Enter = 當下目錄），或以 `--project <路徑>` 從任何位置直接指定
 - **選角色**：互動模式輸入編號（如 `1,3,5`）或 Enter 全裝；只裝 lead 會提示缺隊友
 - **補裝 / 升級**：重新執行安裝器即可追加其餘角色；內容相同的既有檔自動略過，內容不同則逐檔詢問覆蓋
 - **default_agent**：安裝時可選擇是否把 `devteam/lead` 設為預設（寫入對應層級的 `opencode.json`）；不設定則新 session 維持內建 `build`
