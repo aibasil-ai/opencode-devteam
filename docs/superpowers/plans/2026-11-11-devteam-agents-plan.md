@@ -1,6 +1,6 @@
 # devteam 開發團隊 Agent 套件 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 建立可安裝於 OpenCode V2 全域或專案層級的 `devteam/` agent 團隊套件（10 個 agent + 跨平台安裝器），支援選擇性安裝、補充安裝與升級。
 
@@ -294,18 +294,18 @@ install.sh [--global | --project [path]] [--roles id[,id...]] [--set-default-age
 - Consumes: 無（首個任務）
 - Produces: `devteam/` 目錄與 `devteam/lead.md`（Task 6 的選單來源之一）
 
-- [ ] **Step 1: git init 與基準提交**
+- [x] **Step 1: git init 與基準提交**
 
 ```bash
 cd /Users/turnps/Desktop/AI/program-dev && git init
 git add docs && git commit -m "docs: devteam design spec"
 ```
 
-- [ ] **Step 2: 撰寫 `devteam/lead.md`**
+- [x] **Step 2: 撰寫 `devteam/lead.md`**
 
 Frontmatter 用共用資產的 lead 區塊原文；body 依 lead 的 outline 撰寫英文 prompt（含共用骨架 5 點）。
 
-- [ ] **Step 3: 驗證 frontmatter**
+- [x] **Step 3: 驗證 frontmatter**
 
 ```bash
 grep -n "mode:" devteam/lead.md                 # 期望：mode: primary
@@ -314,7 +314,7 @@ grep -c "^model:" devteam/lead.md               # 期望：0
 grep -n "^description:" devteam/lead.md         # 期望：恰 1 行
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add devteam/lead.md && git commit -m "feat(devteam): lead orchestrator agent"
@@ -329,9 +329,9 @@ git add devteam/lead.md && git commit -m "feat(devteam): lead orchestrator agent
 - Consumes: 共用資產（frontmatter 範本、角色表、body 骨架）
 - Produces: 兩個唯讀 agent 檔
 
-- [ ] **Step 1: 撰寫兩檔**（frontmatter 原文照抄角色表；body 依各自 outline）
+- [x] **Step 1: 撰寫兩檔**（frontmatter 原文照抄角色表；body 依各自 outline）
 
-- [ ] **Step 2: 驗證唯讀權限**
+- [x] **Step 2: 驗證唯讀權限**
 
 ```bash
 for f in devteam/planner.md devteam/researcher.md; do
@@ -341,7 +341,7 @@ for f in devteam/planner.md devteam/researcher.md; do
 done
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add devteam/planner.md devteam/researcher.md
@@ -357,9 +357,9 @@ git commit -m "feat(devteam): read-only planner and researcher agents"
 - Consumes: 共用資產
 - Produces: 兩個可編輯程式的 agent 檔
 
-- [ ] **Step 1: 撰寫兩檔**（frontmatter 照抄角色表；body 依各自 outline）
+- [x] **Step 1: 撰寫兩檔**（frontmatter 照抄角色表；body 依各自 outline）
 
-- [ ] **Step 2: 驗證權限形狀**
+- [x] **Step 2: 驗證權限形狀**
 
 ```bash
 for f in devteam/implementer.md devteam/debugger.md; do
@@ -369,7 +369,7 @@ for f in devteam/implementer.md devteam/debugger.md; do
 done
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add devteam/implementer.md devteam/debugger.md
@@ -385,9 +385,9 @@ git commit -m "feat(devteam): implementer and debugger agents"
 - Consumes: 共用資產
 - Produces: tester（限測試路徑編輯）與 reviewer（唯讀）
 
-- [ ] **Step 1: 撰寫兩檔**（frontmatter 照抄角色表——tester 的 deny edit 必須在 5 條 allow 之前；body 依各自 outline）
+- [x] **Step 1: 撰寫兩檔**（frontmatter 照抄角色表——tester 的 deny edit 必須在 5 條 allow 之前；body 依各自 outline）
 
-- [ ] **Step 2: 驗證規則順序與形狀**
+- [x] **Step 2: 驗證規則順序與形狀**
 
 ```bash
 grep -n "action: edit" devteam/tester.md   # 期望：6 行；第 1 行 effect: deny（行號最小），其餘 5 行 effect: allow
@@ -397,7 +397,7 @@ grep -c "effect: deny" devteam/reviewer.md # 期望：3
 grep -c "effect: allow" devteam/reviewer.md # 期望：0
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add devteam/tester.md devteam/reviewer.md
@@ -413,9 +413,9 @@ git commit -m "feat(devteam): tester and reviewer agents"
 - Consumes: 共用資產
 - Produces: 三個支援角色（至此 10 個 agent 檔齊備）
 
-- [ ] **Step 1: 撰寫三檔**（frontmatter 照抄角色表；body 依各自 outline）
+- [x] **Step 1: 撰寫三檔**（frontmatter 照抄角色表；body 依各自 outline）
 
-- [ ] **Step 2: 驗證形狀**
+- [x] **Step 2: 驗證形狀**
 
 ```bash
 grep -n "action: edit" devteam/docs-writer.md   # 期望：7 行；第 1 行 deny，其餘 6 行 allow（md/mdx/txt/docs/README/CHANGELOG）
@@ -426,7 +426,7 @@ grep -c "effect: deny" devteam/security.md      # 期望：3
 ls devteam/*.md | wc -l                          # 期望：10
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add devteam/docs-writer.md devteam/release.md devteam/security.md
@@ -443,17 +443,17 @@ git commit -m "feat(devteam): docs-writer, release, security agents"
 - Consumes: `devteam/*.md`（Tasks 1–5；選單標籤讀 frontmatter 第一行 `^description: `）
 - Produces: CLI 合約（見共用資產）供 Task 8 使用
 
-- [ ] **Step 1: 撰寫 `devteam/install.sh`**
+- [x] **Step 1: 撰寫 `devteam/install.sh`**
 
 以函式組織：`usage`、`parse_args`、`list_roles`（glob `*.md` + 讀 description）、`parse_selection`（互動輸入如 `1,3,5` 或 Enter=全部；`--roles` 用角色 ID 並驗證，未知 ID 報錯並列出合法值）、`copy_role`（複製/略過/逐檔覆蓋詢問）、`configure_default_agent`（jq → python3 → 印片段；`.jsonc` 只印不寫；無設定檔則建立含 `$schema` 的最小 `opencode.json`）、`uninstall`、`main`。`set -euo pipefail`；UI 文字英文；lead-only 時印 warning 後繼續；`chmod +x devteam/install.sh`。
 
-- [ ] **Step 2: 語法檢查**
+- [x] **Step 2: 語法檢查**
 
 ```bash
 bash -n devteam/install.sh && echo OK
 ```
 
-- [ ] **Step 3: 功能測試——專案安裝／補裝略過／覆蓋詢問／解除**
+- [x] **Step 3: 功能測試——專案安裝／補裝略過／覆蓋詢問／解除**
 
 ```bash
 TMP=$(mktemp -d)
@@ -473,7 +473,7 @@ bash devteam/install.sh --project "$TMP" --uninstall
 test ! -e "$TMP/.opencode/agents/devteam" && echo PASS4
 ```
 
-- [ ] **Step 4: 功能測試——HOME sandbox 的全域安裝與 default_agent**
+- [x] **Step 4: 功能測試——HOME sandbox 的全域安裝與 default_agent**
 
 ```bash
 TH=$(mktemp -d)
@@ -486,13 +486,13 @@ HOME="$TH2" bash devteam/install.sh --global --roles lead --set-default-agent >/
 grep -q "default_agent" "$TH2/.config/opencode/opencode.jsonc" && echo FAIL7 || echo PASS7
 ```
 
-- [ ] **Step 5: 功能測試——lead-only 警告**
+- [x] **Step 5: 功能測試——lead-only 警告**
 
 ```bash
 bash devteam/install.sh --project "$(mktemp -d)" --roles lead | grep -q "warning" && echo PASS8
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add devteam/install.sh && git commit -m "feat(devteam): cross-platform installer (bash)"
@@ -507,11 +507,11 @@ git add devteam/install.sh && git commit -m "feat(devteam): cross-platform insta
 - Consumes: 同 Task 6
 - Produces: Windows 等價安裝器（同一 CLI 合約）
 
-- [ ] **Step 1: 撰寫 `devteam/install.ps1`**
+- [x] **Step 1: 撰寫 `devteam/install.ps1`**
 
 與 install.sh 同流程同訊息；旗標解析自行掃 `$args`（`-Global` 與 `--global` 皆可：去除開頭連字號後比對）；路徑用 `$PSScriptRoot`（套件來源）與 `~/.config/opencode/agents/devteam/`（全域）；開頭設 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`；讀檔用 `Get-Content -Encoding UTF8`；JSON 用 `ConvertFrom-Json`/`ConvertTo-Json -Depth 100`；`.jsonc` 只印片段不寫入。
 
-- [ ] **Step 2: parity 檢查**
+- [x] **Step 2: parity 檢查**
 
 ```bash
 grep -c "PSScriptRoot" devteam/install.ps1          # 期望：≥1
@@ -519,7 +519,7 @@ grep -n "OutputEncoding" devteam/install.ps1        # 期望：≥1 行
 grep -n '"\$schema"' devteam/install.ps1            # 期望：≥1 行（建立最小設定檔用）
 ```
 
-- [ ] **Step 3: pwsh 可用時執行與 Task 6 等價的功能測試**
+- [x] **Step 3: pwsh 可用時執行與 Task 6 等價的功能測試**
 
 ```bash
 if command -v pwsh >/dev/null; then
@@ -533,7 +533,7 @@ else
 fi
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add devteam/install.ps1 && git commit -m "feat(devteam): installer for Windows (PowerShell)"
@@ -547,7 +547,7 @@ git add devteam/install.ps1 && git commit -m "feat(devteam): installer for Windo
 **Interfaces:**
 - Consumes: Tasks 1–7 全部產物與 CLI 合約
 
-- [ ] **Step 1: 全套件結構檢查**
+- [x] **Step 1: 全套件結構檢查**
 
 ```bash
 for f in devteam/*.md; do
@@ -558,7 +558,7 @@ done; echo SWEEP-DONE
 
 期望：無 `MISSING FIELD`、無 `BAD FIELD`。
 
-- [ ] **Step 2: 端到端全量安裝／解除**
+- [x] **Step 2: 端到端全量安裝／解除**
 
 ```bash
 TMP=$(mktemp -d)
@@ -568,15 +568,15 @@ bash devteam/install.sh --project "$TMP" --uninstall
 test ! -e "$TMP/.opencode/agents/devteam" && echo E2E-PASS
 ```
 
-- [ ] **Step 3: 實際安裝（詢問使用者層級）**
+- [x] **Step 3: 實際安裝（詢問使用者層級）**
 
 在 session 中問使用者要裝全域還是本專案；互動執行 `bash devteam/install.sh`（不帶旗標），依其選擇完成；`default_agent` 由安裝器互動詢問。
 
-- [ ] **Step 4: 使用者在 TUI 驗收**
+- [x] **Step 4: 使用者在 TUI 驗收**
 
 請使用者開 `opencode` 執行 `/agents`：應見 10 個 `devteam/*` agent；既有 agent 與內建不受影響；新 session 預設為 `devteam/lead`（若有設定）。
 
-- [ ] **Step 5: Commit（如有修正）**
+- [x] **Step 5: Commit（如有修正）**
 
 ```bash
 git add -A && git commit -m "fix(devteam): integration fixes from end-to-end run"
