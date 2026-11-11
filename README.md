@@ -47,7 +47,7 @@ powershell -ExecutionPolicy Bypass -File devteam\install.ps1 -Global -SetDefault
 
 ## 使用
 
-- **單一窗口**：選用 `devteam/lead`，它會拆解任務並依序派工 planner → implementer → tester → reviewer（bug 派 debugger、文件派 docs-writer、發佈派 release），再彙整回報；需要哪個角色沒安裝時 lead 會自行接手不中斷
+- **單一窗口**：選用 `devteam/lead`，它會拆解任務並依序派工 planner → implementer → tester → reviewer（bug 派 debugger、文件派 docs-writer、發佈派 release），再彙整回報；planner 的計畫會寫入 `docs/plans/` 計畫檔，下游依 lead 給的路徑讀取原檔，reviewer 對照計畫檔審查；需要哪個角色沒安裝時 lead 會自行接手不中斷
 - **自行點名**：`/agents`（或 `Shift+Tab`）直接切換到任一角色對話，像親自督工；權限跟著角色走，唯讀角色點名後也一樣唯讀
 - 兩種模式可隨時混用
 

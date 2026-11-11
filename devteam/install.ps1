@@ -194,7 +194,7 @@ function Remove-Roles {
 function Main {
     # manual $args scan so both -Flag and --flag spellings work
     for ($i = 0; $i -lt $args.Count; $i++) {
-        $t = ($args[$i] -replace '^-+', '').ToLower()
+        $t = (($args[$i] -replace '^-+', '').ToLower()) -replace '[-_]', ''
         switch ($t) {
             'global' { $Script:Scope = 'global' }
             'project' {
@@ -207,9 +207,10 @@ function Main {
                 if ($i + 1 -lt $args.Count) { $Script:RolesArg = $args[$i + 1]; $i++ }
                 else { throw "error: -Roles requires an argument" }
             }
-            'set-default-agent' { $Script:SetDefault = $true }
+            'setdefaultagent' { $Script:SetDefault = $true }
             'uninstall' { $Script:Uninstall = $true }
             'help' { Show-Usage; return }
+            'h' { Show-Usage; return }
             default { throw "error: unknown argument: $($args[$i])" }
         }
     }
