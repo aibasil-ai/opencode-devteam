@@ -47,6 +47,11 @@ function Load-Roles {
     }
 }
 
+function Test-Interactive {
+    # Read-Host needs a real console; redirected stdin (CI, piped input) must not hang
+    return ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected)
+}
+
 function Test-ArrayContains($want) {
     foreach ($x in $Script:AllRoles) { if ($x -eq $want) { return $true } }
     return $false
@@ -54,6 +59,7 @@ function Test-ArrayContains($want) {
 
 function Resolve-Scope {
     if (-not $Script:Scope) {
+        if (-not (Test-Interactive)) { throw "error: no scope selected (use -Global or -Project)" }
         $ans = Read-Host "Install scope - [g]lobal ($GlobalAgents) or [p]roject (current directory)?"
         if ($ans -match '^[gG]') { $Script:Scope = 'global' }
         elseif ($ans -match '^[pP]') { $Script:Scope = 'project' }
@@ -63,7 +69,7 @@ function Resolve-Scope {
         $Script:AgentsDir = Join-Path $GlobalAgents 'devteam'
         $Script:Config = $GlobalConfig
     } else {
-        if (-not $Script:ProjectDir) {
+        if (-not $Script:ProjectDir -and (Test-Interactive)) {
             $p = Read-Host 'Project path [Enter = current directory]'
             if ($p) {
                 $p = $p.Trim()
@@ -99,10 +105,7 @@ function Parse-Selection {
         }
         return
     }
-    if ([Console]::IsOutputRedirected -and -not [Console]::IsInputRedirected) {
-        # unusual host state; fall through to interactive menu
-    }
-    if (-not [Environment]::UserInteractive) {
+    if (-not (Test-Interactive)) {
         Write-Host 'non-interactive: installing all roles (use -Roles to choose)'
         $Script:Selected = $Script:AllRoles
         return
@@ -165,11 +168,14 @@ function Set-DefaultAgentConfig {
     $proceed = $false
     if ($Script:SetDefault) {
         $proceed = $true
-    } elseif ([Environment]::UserInteractive) {
+    } elseif (Test-Interactive) {
         $ans = Read-Host "Set 'devteam/lead' as the default agent? [y/N]"
         if ($ans -match '^[yY]') { $proceed = $true }
     }
-    if (-not $proceed) { return }
+    if (-not $proceed) {
+        Write-Host "default_agent not set (pass -SetDefaultAgent to set it)"
+        return
+    }
     $jsonc = $Script:Config -replace '\.json$', '.jsonc'
     if (Test-Path $jsonc) { Show-Snippet $jsonc; return }
     if (-not (Test-Path $Script:Config)) {
@@ -202,27 +208,28 @@ function Remove-Roles {
     }
 }
 
-function Main {
-    # manual $args scan so both -Flag and --flag spellings work
-    for ($i = 0; $i -lt $args.Count; $i++) {
-        $t = (($args[$i] -replace '^-+', '').ToLower()) -replace '[-_]', ''
+function Main([string[]]$CliArgs) {
+    # manual scan so both -Flag and --flag spellings work
+    # ($args must be passed in: inside a function it only holds that function's own args)
+    for ($i = 0; $i -lt $CliArgs.Count; $i++) {
+        $t = (($CliArgs[$i] -replace '^-+', '').ToLower()) -replace '[-_]', ''
         switch ($t) {
             'global' { $Script:Scope = 'global' }
             'project' {
                 $Script:Scope = 'project'
-                if ($i + 1 -lt $args.Count -and $args[$i + 1] -notmatch '^-') {
-                    $Script:ProjectDir = $args[$i + 1]; $i++
+                if ($i + 1 -lt $CliArgs.Count -and $CliArgs[$i + 1] -notmatch '^-') {
+                    $Script:ProjectDir = $CliArgs[$i + 1]; $i++
                 }
             }
             'roles' {
-                if ($i + 1 -lt $args.Count) { $Script:RolesArg = $args[$i + 1]; $i++ }
+                if ($i + 1 -lt $CliArgs.Count) { $Script:RolesArg = $CliArgs[$i + 1]; $i++ }
                 else { throw "error: -Roles requires an argument" }
             }
             'setdefaultagent' { $Script:SetDefault = $true }
             'uninstall' { $Script:Uninstall = $true }
             'help' { Show-Usage; return }
             'h' { Show-Usage; return }
-            default { throw "error: unknown argument: $($args[$i])" }
+            default { throw "error: unknown argument: $($CliArgs[$i])" }
         }
     }
     Load-Roles
@@ -242,4 +249,5 @@ function Main {
     Write-Host 'done.'
 }
 
-Main
+# $args is the script-level argument list; inside a function it would be empty
+Main $args
