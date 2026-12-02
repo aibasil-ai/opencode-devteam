@@ -69,7 +69,7 @@ lead：先派 planner 出計畫 →（計畫寫入 docs/plans/2026-11-14-export.
 | 文件還債 | 直接點名 docs-writer |
 | 發佈 | 直接點名 release，或交給 lead（它會先向你確認才發佈） |
 
-## 權限行為（安裝即生效，不靠提示詞自律）
+## 權限行為（機制強制與提示詞約定）
 
 | 角色 | 改檔 | shell | 派工 |
 |------|------|-------|------|
@@ -77,11 +77,15 @@ lead：先派 planner 出計畫 →（計畫寫入 docs/plans/2026-11-14-export.
 | `planner` | 僅 `docs/plans/` | ✗ | ✗ |
 | `researcher` / `reviewer` / `security` | ✗ | ✗ | ✗ |
 | `implementer` / `debugger` | ✓ | ✓（`git push` 先問） | ✗ |
-| `tester` | 僅測試路徑 | ✓（`git push` 先問） | ✗ |
+| `tester` | 僅測試路徑（內建編輯工具） | ✓（`git push` 先問） | ✗ |
 | `docs-writer` | 僅 Markdown／docs | ✗ | ✗ |
-| `release` | ✓ | 逐條確認（`git status/log/diff` 免） | ✗ |
+| `release` | ✓ | 逐條詢問（`git status/log/diff` 免） | ✗ |
 
-唯讀角色即使你親自點名也改不了檔——這是 OpenCode permissions 機制在擋，不是提示詞約定。
+各項保證的強度不同：
+
+- **機制強制**（permissions 規則，親自點名也生效）：唯讀角色的 edit／shell／派工被拒絕；tester 的內建編輯工具只能寫測試路徑；可執行 shell 的角色 `git push` 會詢問。
+- **提示詞約定**（system prompt 內的要求，非機制強制）：如 tester 不改 production code、release 發佈前向你確認。
+- **範圍例外**：shell 指令不受 edit 路徑規則限制，tester 仍可能透過 shell 寫非測試檔；唯讀角色未限制的其他內建動作（如 webfetch、worktree 建立）預設允許，MCP 工具有各自的權限動作；`ask` 詢問可能被先前「一律允許」的核准覆蓋，不再逐次提示。
 
 ## 專案客製
 

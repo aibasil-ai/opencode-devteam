@@ -17,7 +17,7 @@
 | `devteam/release` | 建置、版本號、發佈流程（危險指令一律先確認） |
 | `devteam/security` | 掃描漏洞、secret 外洩與依賴風險（唯讀） |
 
-每個角色的權限由 OpenCode permissions 機制收權（唯讀角色無法改檔、可執行 shell 的角色 `git push` 一律詢問），不依賴提示詞自律。
+每個角色的限制分兩層：**permissions 機制**強制約束內建工具（唯讀角色拒絕 edit／shell／派工、tester 的「僅測試路徑」只限內建編輯工具、可執行 shell 的角色 `git push` 設為詢問），**提示詞約定**則是 system prompt 內的要求（如 tester 不改 production code）。注意範圍例外：shell 指令不受 edit 路徑規則限制；唯讀角色未限制的其他內建動作（如 webfetch、worktree 建立）預設允許，MCP 工具有各自的權限動作；`ask` 型詢問可能被先前「一律允許」的核准覆蓋。詳見[使用說明](docs/USAGE.md#權限行為機制強制與提示詞約定)。
 
 ## 安裝
 
