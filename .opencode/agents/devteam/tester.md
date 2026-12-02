@@ -7,6 +7,18 @@ permissions:
     resource: "*"
     effect: deny
   - action: edit
+    resource: "tests/**"
+    effect: allow
+  - action: edit
+    resource: "test/**"
+    effect: allow
+  - action: edit
+    resource: "spec/**"
+    effect: allow
+  - action: edit
+    resource: "__tests__/**"
+    effect: allow
+  - action: edit
     resource: "**/tests/**"
     effect: allow
   - action: edit
@@ -19,7 +31,40 @@ permissions:
     resource: "**/__tests__/**"
     effect: allow
   - action: edit
-    resource: "**/*test*"
+    resource: "**/*.test.*"
+    effect: allow
+  - action: edit
+    resource: "*.test.*"
+    effect: allow
+  - action: edit
+    resource: "**/*.spec.*"
+    effect: allow
+  - action: edit
+    resource: "*.spec.*"
+    effect: allow
+  - action: edit
+    resource: "**/*_test.*"
+    effect: allow
+  - action: edit
+    resource: "*_test.*"
+    effect: allow
+  - action: edit
+    resource: "**/test_*.py"
+    effect: allow
+  - action: edit
+    resource: "test_*.py"
+    effect: allow
+  - action: edit
+    resource: "**/Test*.java"
+    effect: allow
+  - action: edit
+    resource: "Test*.java"
+    effect: allow
+  - action: edit
+    resource: "**/*_test.go"
+    effect: allow
+  - action: edit
+    resource: "*_test.go"
     effect: allow
   - action: shell
     resource: "git push*"

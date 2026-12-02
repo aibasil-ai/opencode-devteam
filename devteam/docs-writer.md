@@ -24,11 +24,32 @@ permissions:
   - action: edit
     resource: "**/CHANGELOG*"
     effect: allow
+  - action: edit
+    resource: "README*"
+    effect: allow
+  - action: edit
+    resource: "CHANGELOG*"
+    effect: allow
+  - action: edit
+    resource: "*.md"
+    effect: allow
+  - action: edit
+    resource: "*.mdx"
+    effect: allow
+  - action: edit
+    resource: "*.txt"
+    effect: allow
   - action: shell
     resource: "*"
     effect: deny
   - action: subagent
     resource: "*"
+    effect: deny
+  - action: edit
+    resource: ".opencode/agents/devteam/**"
+    effect: deny
+  - action: edit
+    resource: "devteam/**"
     effect: deny
 ---
 

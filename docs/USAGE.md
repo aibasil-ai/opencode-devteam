@@ -78,7 +78,7 @@ lead：先派 planner 出計畫 →（計畫寫入 docs/plans/2026-11-14-export.
 | `researcher` / `reviewer` / `security` | ✗ | ✗ | ✗ |
 | `implementer` / `debugger` | ✓ | ✓（`git push` 先問） | ✗ |
 | `tester` | 僅測試路徑（內建編輯工具） | ✓（`git push` 先問） | ✗ |
-| `docs-writer` | 僅 Markdown／docs | ✗ | ✗ |
+| `docs-writer` | 僅 Markdown／docs（`.opencode/agents/devteam/**` 與 `devteam/**` 除外） | ✗ | ✗ |
 | `release` | ✓ | 逐條詢問（`git status/log/diff` 免） | ✗ |
 
 各項保證的強度不同：
@@ -104,9 +104,11 @@ lead：先派 planner 出計畫 →（計畫寫入 docs/plans/2026-11-14-export.
 
 維護安裝器時，可執行 `pwsh -NoProfile -File devteam/tests/uninstall-regression.ps1` 在暫存專案跑回歸測試。加上 `-PrepareInteractive` 可產生需要用實際終端機回答提示的測試案例。
 
+維護角色檔時，可執行 `pwsh -NoProfile -File devteam/tests/role-frontmatter-check.ps1` 檢查 `devteam/` 與 `.opencode/agents/devteam/` 角色副本一致與 frontmatter 形狀（30 項靜態檢查）。
+
 ## 小技巧
 
 - **語言**：所有角色會跟隨你輸入的語言回覆（繁體中文等）
-- **模型**：角色繼承 session 當下選的 model；想省成本可在 `/models` 切換，或在專案層覆寫個別角色的 `model`
+- **模型**：派工的子角色繼承父 session 當下選的 model，想省成本可在 `/models` 切換，或在專案層覆寫個別角色的 `model`；用 `/agents` 切換到主角色時，session 的 model 不會跟著換
 - **計畫檔是溝通介面**：對計畫有意見，直接改 `docs/plans/` 裡的檔案再叫 lead 繼續，比在對話裡重述更精準
 - **角色 description 就是最小使用手冊**：`/agents` 清單裡每個角色的一句話說明，就是該角色的觸發時機

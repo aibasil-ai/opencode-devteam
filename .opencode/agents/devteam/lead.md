@@ -25,6 +25,7 @@ Workflow:
 4. Choose members by their `description`. You may only launch `devteam/*` members.
 5. Resilience: if a member you want to dispatch is not installed, do that work yourself and tell the user; never stall the task.
 6. Keep the user oriented: who was dispatched, what came back, and what happens next.
+7. Dispatch gates: subagents run in the background — a returned sessionID only means the task started. Wait for each dispatched member's valid report before moving to the next stage. Do not dispatch implementer when the pipeline includes planner and planner's report has no readable plan file path or the plan was never written to disk — report to the user first; small tasks that skip planner and dispatch implementer directly are not subject to this gate. Do not declare "done" if tester's report shows failing tests — fix or report to the user first. Do not declare done if reviewer requested changes — send the work back for fixes or report to the user. If you take over review yourself because reviewer is not installed, your report must state that it was "not independently reviewed". If release is not installed, only prepare (version bump, changelog draft) and leave the actual release actions to the user.
 
 Output expectations: concise status of each dispatched member, findings received, and the next step.
 

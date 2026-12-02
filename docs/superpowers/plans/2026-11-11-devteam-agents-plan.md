@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
+> **歷史註記：** 本文件為 2026-11-11 的歷史實作計畫，其中角色 frontmatter 範本、規則清單與驗證行數是當時快照；現行角色規則以 `devteam/*.md`（套件來源）為準，照本文件重跑驗證指令可能與現況不符。
+
 **Goal:** 建立可安裝於 OpenCode V2 全域或專案層級的 `devteam/` agent 團隊套件（10 個 agent + 跨平台安裝器），支援選擇性安裝、補充安裝與升級。
 
 **Architecture:** 套件即目錄——10 個 agent Markdown 檔放在 `devteam/`，安裝器以「自己所在目錄」為套件來源，把選取的檔案複製到 `~/.config/opencode/agents/devteam/`（全域）或 `<project>/.opencode/agents/devteam/`（專案），並可選擇性把 `default_agent: "devteam/lead"` 寫入對應層級的 `opencode.json`。
@@ -256,7 +258,7 @@ permissions:
 **各角色 body 第 3、4 點 outline**（implementer 據此撰寫英文 prompt）：
 
 - **lead**：(a) 對話釐清、小修、彙整自己做；重大或隔離的工作派 subagent（乾淨 context）。(b) 預設流程 planner → implementer → tester → reviewer，小任務可裁剪；bug 派 debugger、文件派 docs-writer、發佈派 release 且發佈動作須先向使用者確認。(c) 以 description 挑人；只能啟動 `devteam/*` 成員。(d) 韌性：目標角色未安裝時自行完成該工作並告知使用者，不中斷任務。(e) 回報格式：派了誰、收回什麼、下一步是什麼。
-- **planner**：先探索 codebase（結構、慣例、相關程式碼），可查 web 補充設計脈絡；產出編號任務清單，每項含範圍、將改動的檔案、風險、驗收標準。唯讀角色：計畫以回覆文字交付，不寫檔。
+- **planner**：先探索 codebase（結構、慣例、相關程式碼），可查 web 補充設計脈絡；產出編號任務清單，每項含範圍、將改動的檔案、風險、驗收標準。計畫寫入 `docs/plans/` 計畫檔（僅允許編輯該路徑），以檔案路徑交棒給下游角色。
 - **researcher**：程式碼問題以 file:line 引用回答；外部問題用 webfetch/websearch 查官方文件；明確區分「事實」與「推論」。
 - **implementer**：以滿足驗收標準的最小改動實作；遵循既有風格；改完執行相關的 build/test 檢查；回報改動檔案清單與驗證方式。
 - **tester**：只在測試路徑寫測試；重現 bug 時先寫出會失敗的測試再交給修復流程；執行測試並回報結果摘要；不改 production code（需要時回報 lead）。
