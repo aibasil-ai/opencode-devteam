@@ -1,0 +1,7 @@
+# 本機環境與系統產物
+.venv/
+.DS_Store
+Thumbs.db
+
+# 安裝器在目的角色目錄寫入的本機安裝紀錄
+.devteam-install-*.sha256

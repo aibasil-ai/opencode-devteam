@@ -92,7 +92,13 @@ lead：先派 planner 出計畫 →（計畫寫入 docs/plans/2026-11-14-export.
 
 - **升級角色**：更新套件後重跑安裝器；內容不同的既有檔會逐檔問你是否覆蓋，相同的自動略過
 - **補裝角色**：重跑 `install.sh --project`（或 `--global`），勾選要追加的即可
-- **移除**：`--uninstall` 整組移除，`--uninstall --roles reviewer,security` 選擇性移除
+- **移除**：指定原本的安裝範圍，再用 `--uninstall` 檢查整組角色，或用 `--uninstall --roles reviewer,security` 只檢查指定角色。PowerShell 可用 `-Uninstall -Roles 'reviewer,security'`。
+  - 有安裝紀錄且內容未變的角色會直接移除；唯讀或無法安全移除的檔案會保留並提示原因。
+  - 安裝後有改過的角色與沒有安裝紀錄的角色（例如自建或舊版安裝）會顯示不同原因，逐檔詢問。只有回答 `y` 才刪除。
+  - 按 Enter、回答 `n` 或在非互動環境執行，都會保留需確認的檔案，並在結束時列出。檔案若在你回答前再次變更，也會保留，請確認最新內容後再執行。仍留在角色目錄的檔案會繼續被 OpenCode 載入。
+  - 整組移除會檢查角色目錄中的直接子層 Markdown；OpenCode 也可能將放在這裡的 Markdown 筆記載入為角色。若只是筆記，建議放在角色目錄之外。
+
+維護安裝器時，可執行 `pwsh -NoProfile -File devteam/tests/uninstall-regression.ps1` 在暫存專案跑回歸測試。加上 `-PrepareInteractive` 可產生需要用實際終端機回答提示的測試案例。
 
 ## 小技巧
 

@@ -30,12 +30,15 @@ bash devteam/install.sh
 # 常用旗標
 bash devteam/install.sh --global --set-default-agent     # 全域安裝 + lead 設為預設 agent
 bash devteam/install.sh --project /path/to/repo --roles lead,reviewer,tester
-bash devteam/install.sh --uninstall                      # 移除（可加 --roles 選擇性移除）
+bash devteam/install.sh --project /path/to/repo --uninstall --roles reviewer
 ```
 
 ```powershell
 # Windows（PowerShell 內建，行為與 install.sh 相同，-Flag 與 --flag 皆可）
 powershell -ExecutionPolicy Bypass -File devteam\install.ps1 -Global -SetDefaultAgent
+
+# 只移除指定專案中的 implementer
+.\devteam\install.ps1 -Project 'C:\path\to\repo' -Uninstall -Roles implementer
 ```
 
 安裝行為：
@@ -44,6 +47,7 @@ powershell -ExecutionPolicy Bypass -File devteam\install.ps1 -Global -SetDefault
 - **選角色**：互動模式輸入編號（如 `1,3,5`）或 Enter 全裝；只裝 lead 會提示缺隊友
 - **補裝 / 升級**：重新執行安裝器即可追加其餘角色；內容相同的既有檔自動略過，內容不同則逐檔詢問覆蓋
 - **default_agent**：安裝時可選擇是否把 `devteam/lead` 設為預設（寫入對應層級的 `opencode.json`）；不設定則新 session 維持內建 `build`
+- **解除安裝**：使用原安裝器，加上 `--uninstall`（PowerShell 用 `-Uninstall`），並指定原本的安裝範圍。只有有安裝紀錄且未被修改的角色會直接移除；已修改或無安裝紀錄的角色會逐檔詢問。非互動執行時會保留這些檔案，並列出原因。
 
 ## 使用
 

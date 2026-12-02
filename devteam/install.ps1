@@ -13,13 +13,15 @@ $GlobalConfig = Join-Path $HOME '.config/opencode/opencode.json'
 
 $Script:Scope = ''
 $Script:ProjectDir = ''
-$Script:RolesArg = ''
+$Script:RolesSpecified = $false
 $Script:Uninstall = $false
 $Script:SetDefault = $false
 $Script:AgentsDir = ''
+$Script:ScopeRoot = ''
 $Script:Config = ''
 $Script:AllRoles = @()
 $Script:RoleDesc = @()
+$Script:Requested = @()
 $Script:Selected = @()
 
 function Show-Usage {
@@ -35,11 +37,11 @@ Without flags, the installer asks interactively.
 function Load-Roles {
     $Script:AllRoles = @()
     $Script:RoleDesc = @()
-    $files = Get-ChildItem -Path $Script:ScriptDir -Filter *.md -File -ErrorAction SilentlyContinue
+    $files = Get-ChildItem -LiteralPath $Script:ScriptDir -Filter *.md -File -ErrorAction SilentlyContinue
     if (-not $files) { throw "error: no agent files (*.md) found in $Script:ScriptDir" }
     foreach ($f in ($files | Sort-Object Name)) {
         $d = ''
-        foreach ($line in (Get-Content -Path $f.FullName -Encoding UTF8)) {
+        foreach ($line in (Get-Content -LiteralPath $f.FullName -Encoding UTF8)) {
             if ($line -match '^description:\s*(.*)$') { $d = $Matches[1]; break }
         }
         $Script:AllRoles += $f.BaseName
@@ -52,9 +54,16 @@ function Test-Interactive {
     return ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected)
 }
 
-function Test-ArrayContains($want) {
-    foreach ($x in $Script:AllRoles) { if ($x -eq $want) { return $true } }
-    return $false
+function Parse-RoleIds($list) {
+    $Script:Requested = @()
+    foreach ($part in (([string[]]$list -join ',') -split ',')) {
+        $id = $part.Trim()
+        if (-not $id) { throw "error: empty role id in -Roles" }
+        if ($id -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9_-]*\z') { throw "error: invalid role id '$id' in -Roles" }
+        if ($Script:Requested -ccontains $id) { continue }
+        if ($Script:Requested -contains $id) { throw "error: conflicting role ID casing in -Roles: $id" }
+        $Script:Requested += $id
+    }
 }
 
 function Resolve-Scope {
@@ -66,6 +75,7 @@ function Resolve-Scope {
         else { throw "error: no scope selected (use -Global or -Project)" }
     }
     if ($Script:Scope -eq 'global') {
+        $Script:ScopeRoot = (Get-Item -LiteralPath $HOME -Force).FullName
         $Script:AgentsDir = Join-Path $GlobalAgents 'devteam'
         $Script:Config = $GlobalConfig
     } else {
@@ -81,8 +91,32 @@ function Resolve-Scope {
         if (-not (Test-Path -LiteralPath $proj -PathType Container)) {
             throw "error: project path does not exist: $proj"
         }
-        $Script:AgentsDir = Join-Path $proj '.opencode/agents/devteam'
+        $Script:ScopeRoot = (Get-Item -LiteralPath $proj -Force).FullName
+        $Script:AgentsDir = Join-Path $Script:ScopeRoot '.opencode/agents/devteam'
         $Script:Config = Join-Path $proj 'opencode.json'
+    }
+}
+
+function Get-PathItem($path) {
+    try { Get-Item -LiteralPath $path -Force -ErrorAction Stop }
+    catch [System.Management.Automation.ItemNotFoundException] { return }
+}
+
+function Assert-SafeAgentsDir {
+    # The chosen project/home is the root; do not follow links below it.
+    $components = if ($Script:Scope -eq 'global') { '.config', 'opencode', 'agents', 'devteam' }
+                  else { '.opencode', 'agents', 'devteam' }
+    $path = $Script:ScopeRoot
+    $root = Get-PathItem $path
+    if (!$root -or !$root.PSIsContainer -or ($root.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "error: unsafe role directory: $path"
+    }
+    foreach ($component in $components) {
+        $path = Join-Path $path $component
+        $item = Get-PathItem $path
+        if ($item -and (!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint))) {
+            throw "error: unsafe role directory: $path"
+        }
     }
 }
 
@@ -94,14 +128,13 @@ function Show-RoleMenu {
 }
 
 function Parse-Selection {
-    if ($Script:RolesArg) {
-        foreach ($id in ($Script:RolesArg -split ',')) {
-            $id = $id.Trim()
-            if (-not $id) { throw "error: empty role id in -Roles" }
-            if (-not (Test-ArrayContains $id)) {
+    if ($Script:RolesSpecified) {
+        foreach ($id in $Script:Requested) {
+            $role = $Script:AllRoles -eq $id
+            if (-not $role) {
                 throw "error: unknown role '$id'. valid roles: $($Script:AllRoles -join ', ')"
             }
-            $Script:Selected += $id
+            $Script:Selected += $role[0]
         }
         return
     }
@@ -125,19 +158,113 @@ function Parse-Selection {
     }
 }
 
+function Get-RoleHash($path) {
+    (Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+}
+
+function Get-InstallRecord($path) {
+    # Shared with install.sh: a version prefix, lowercase SHA-256, and one LF.
+    try {
+        $item = Get-PathItem $path
+        if (!$item -or $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            $item.Length -ne 84) { return }
+        $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($path))
+        if ($text -cmatch '\Adevteam-install-v1 ([0-9a-f]{64})\n\z') { $Matches[1] }
+    } catch { return }
+}
+
+function Assert-SafeRoleFile($path) {
+    $item = Get-PathItem $path
+    if ($item -and ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint))) {
+        throw "error: unsafe role file: $path"
+    }
+    $item
+}
+
+function New-InstallTempFile([byte[]]$content) {
+    $path = Join-Path $Script:AgentsDir ('.devteam-write.' + [guid]::NewGuid().ToString('N'))
+    $stream = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try {
+        try { $stream.Write($content, 0, $content.Length) }
+        finally { $stream.Dispose() }
+    } catch {
+        [IO.File]::Delete($path)
+        throw
+    }
+    $path
+}
+
+function Move-InstallTempFile($temp, $target, $replace) {
+    if ($replace) {
+        [IO.File]::Replace($temp, $target, [NullString]::Value)
+    } else {
+        [IO.File]::Move($temp, $target)
+    }
+}
+
+function Write-InstallRecord($record, $hash, $prior) {
+    if (!$prior) { throw 'unrecognized install record' }
+    Assert-SafeAgentsDir
+    $temp = New-InstallTempFile ([Text.Encoding]::ASCII.GetBytes("devteam-install-v1 $hash`n"))
+    try {
+        Assert-SafeAgentsDir
+        if ($prior -ceq 'missing') {
+            if (Get-PathItem $record) { throw 'install record appeared' }
+            Move-InstallTempFile $temp $record $false
+        } else {
+            if ((Get-InstallRecord $record) -cne $prior) { throw 'install record changed' }
+            Move-InstallTempFile $temp $record $true
+        }
+    } finally {
+        Assert-SafeAgentsDir
+        [IO.File]::Delete($temp)
+    }
+}
+
 function Copy-Role($id) {
     $src = Join-Path $Script:ScriptDir "$id.md"
     $dst = Join-Path $Script:AgentsDir "$id.md"
-    if (Test-Path $dst) {
-        if ((Get-FileHash $src).Hash -eq (Get-FileHash $dst).Hash) {
+    $record = Join-Path $Script:AgentsDir ".devteam-install-$id.sha256"
+    Assert-SafeAgentsDir
+    $before = $null
+    if (Assert-SafeRoleFile $dst) {
+        $before = Get-RoleHash $dst
+        if ((Get-RoleHash $src) -ceq $before) {
             Write-Host "  ${id}: already installed, skipped"
             return
         }
+    }
+    $prior = if (Get-PathItem $record) { Get-InstallRecord $record } else { 'missing' }
+    if ($before) {
         $ans = Read-Host "  ${id}: overwrite? [y/N]"
         if ($ans -notmatch '^[yY]') { Write-Host "  ${id}: skipped"; return }
     }
-    New-Item -ItemType Directory -Force -Path $Script:AgentsDir | Out-Null
-    Copy-Item -Path $src -Destination $dst -Force
+    Assert-SafeAgentsDir
+    [IO.Directory]::CreateDirectory($Script:AgentsDir) | Out-Null
+    $temp = New-InstallTempFile ([IO.File]::ReadAllBytes($src))
+    try {
+        $hash = Get-RoleHash $temp
+        Assert-SafeAgentsDir
+        $current = Assert-SafeRoleFile $dst
+        if ($before) {
+            if (!$current -or (Get-RoleHash $dst) -cne $before) {
+                Write-Host "  ${id}: skipped (existing content changed or could not be reverified)"
+                return
+            }
+            Move-InstallTempFile $temp $dst $true
+        } else {
+            if ($current) { throw "error: role file appeared: $dst" }
+            Move-InstallTempFile $temp $dst $false
+        }
+    } finally {
+        Assert-SafeAgentsDir
+        [IO.File]::Delete($temp)
+    }
+    try {
+        Write-InstallRecord $record $hash $prior
+    } catch {
+        Write-Warning "${id}: could not safely record installed content"
+    }
     Write-Host "  ${id}: installed"
 }
 
@@ -189,26 +316,94 @@ function Set-DefaultAgentConfig {
 }
 
 function Remove-Roles {
-    if (-not (Test-Path $Script:AgentsDir)) {
+    Assert-SafeAgentsDir
+    $names = @()
+    if ($Script:RolesSpecified) {
+        foreach ($id in $Script:Requested) {
+            $name = "$id.md"
+            $packaged = Get-PathItem (Join-Path $Script:ScriptDir $name)
+            $installed = Get-PathItem (Join-Path $Script:AgentsDir $name)
+            if ((!$packaged -or $packaged.PSIsContainer) -and
+                (!$installed -or $installed.PSIsContainer -or ($installed.Attributes -band [IO.FileAttributes]::ReparsePoint))) {
+                throw "error: unknown role '$id' (not packaged or installed in this scope)"
+            }
+            $names += $name
+        }
+    }
+    if (-not (Get-PathItem $Script:AgentsDir)) {
         Write-Host "nothing to uninstall at $($Script:AgentsDir)"
         return
     }
-    if ($Script:RolesArg) {
-        foreach ($id in ($Script:RolesArg -split ',')) {
-            $id = $id.Trim()
-            $f = Join-Path $Script:AgentsDir "$id.md"
-            if (Test-Path $f) { Remove-Item -Path $f -Force; Write-Host "  ${id}: removed" }
-            else { Write-Host "  ${id}: not installed" }
-        }
-        $left = @(Get-ChildItem -Path $Script:AgentsDir -Force)
-        if ($left.Count -eq 0) { Remove-Item -Path $Script:AgentsDir -Force; Write-Host "removed $($Script:AgentsDir)" }
-    } else {
-        Remove-Item -Path $Script:AgentsDir -Recurse -Force
-        Write-Host "removed $($Script:AgentsDir)"
+    if (!$Script:RolesSpecified) {
+        $names = @(foreach ($item in (Get-ChildItem -LiteralPath $Script:AgentsDir -Force)) {
+            if ($item.Name -clike '?*.md' -and
+                (!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint))) { $item.Name }
+        })
     }
+    $kept = @()
+    $interactive = Test-Interactive
+    foreach ($name in $names) {
+        $id = $name.Substring(0, $name.Length - 3)
+        # PowerShell path cmdlets can treat a literal backslash as a separator on Unix.
+        if ($name.Contains('\')) { $kept += "${id}: unsafe role file name"; continue }
+        $f = Join-Path $Script:AgentsDir $name
+        $item = Get-PathItem $f
+        if (!$item) { Write-Host "  ${id}: not installed"; continue }
+        if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            $kept += "${id}: not a regular role file"
+            continue
+        }
+        try { $before = Get-RoleHash $f }
+        catch { $kept += "${id}: content could not be verified before deletion"; continue }
+        $record = Join-Path $Script:AgentsDir ".devteam-install-$id.sha256"
+        $expected = Get-InstallRecord $record
+        $automatic = $expected -and $before -ceq $expected
+        $remove = $automatic
+        $reason = if ($expected) { 'modified since installation' } else { 'no valid install record (custom or older install)' }
+        if (!$remove -and $interactive) {
+            try {
+                $ans = Read-Host "  ${id}: $reason; delete? [y/N]"
+                $remove = $null -ne $ans -and $ans.Trim() -cmatch '\A[yY]\z'
+            } catch { $interactive = $false }
+        }
+        if (!$remove) { $kept += "${id}: $reason"; continue }
+        Assert-SafeAgentsDir
+        if ($automatic -and (Get-InstallRecord $record) -cne $expected) {
+            $kept += "${id}: install record changed or could not be reverified before deletion"
+            continue
+        }
+        # Recheck just before removing; this is not an atomic check-and-delete.
+        $unchanged = $false
+        try {
+            $item = Assert-SafeRoleFile $f
+            $unchanged = $item -and (Get-RoleHash $f) -ceq $before
+        } catch {}
+        if (!$unchanged) { $kept += "${id}: content changed or could not be reverified before deletion"; continue }
+        if ($item.IsReadOnly) { $kept += "${id}: role file is read-only; file attributes were not changed"; continue }
+        try {
+            [IO.File]::Delete($f)
+        } catch {
+            $kept += "${id}: could not safely remove role file ($($_.Exception.GetBaseException().Message))"
+            continue
+        }
+        if ($expected -and (Get-InstallRecord $record) -ceq $expected) {
+            try { [IO.File]::Delete($record) }
+            catch { Write-Warning "${id}: could not remove install record" }
+        }
+        Write-Host "  ${id}: removed"
+    }
+    if ($kept.Count) {
+        Write-Host 'Kept roles:'
+        foreach ($entry in $kept) { Write-Host "  $entry" }
+    }
+    Assert-SafeAgentsDir
+    try {
+        [IO.Directory]::Delete($Script:AgentsDir, $false)
+        Write-Host "removed $($Script:AgentsDir)"
+    } catch [System.IO.IOException] { } # A nonempty directory is intentionally left in place.
 }
 
-function Main([string[]]$CliArgs) {
+function Main([object[]]$CliArgs) {
     # manual scan so both -Flag and --flag spellings work
     # ($args must be passed in: inside a function it only holds that function's own args)
     for ($i = 0; $i -lt $CliArgs.Count; $i++) {
@@ -222,8 +417,10 @@ function Main([string[]]$CliArgs) {
                 }
             }
             'roles' {
-                if ($i + 1 -lt $CliArgs.Count) { $Script:RolesArg = $CliArgs[$i + 1]; $i++ }
-                else { throw "error: -Roles requires an argument" }
+                if ($i + 1 -ge $CliArgs.Count) { throw "error: -Roles requires an argument" }
+                Parse-RoleIds $CliArgs[$i + 1]
+                $Script:RolesSpecified = $true
+                $i++
             }
             'setdefaultagent' { $Script:SetDefault = $true }
             'uninstall' { $Script:Uninstall = $true }
@@ -232,13 +429,13 @@ function Main([string[]]$CliArgs) {
             default { throw "error: unknown argument: $($CliArgs[$i])" }
         }
     }
-    Load-Roles
     Resolve-Scope
     if ($Script:Uninstall) {
         Remove-Roles
         Write-Host 'done.'
         return
     }
+    Load-Roles
     Parse-Selection
     if ($Script:Selected.Count -eq 1 -and $Script:Selected[0] -eq 'lead') {
         Write-Host 'warning: lead installed without team members'
